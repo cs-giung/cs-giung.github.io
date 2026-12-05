@@ -180,6 +180,7 @@ publication:
     authors: "Moonseok Choi, Jongwon Jeong, Minki Kang, **Giung Nam†**, Juho Lee†"
     venue: "NeurIPS"
     year: 2026
+    url: "https://openreview.net/forum?id=QLGlAPvyfZ"
     note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
 
   - title: "SAVE: sparsity-aware influence estimation for vocabulary-expanded LLMs"
@@ -187,6 +188,7 @@ publication:
     authors: "Seungyoo Lee, **Giung Nam**, Seanie Lee, Hyungi Lee†, Juho Lee†"
     venue: "NeurIPS"
     year: 2026
+    url: "https://openreview.net/forum?id=TKPDoEpPd9"
     note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
 
   - title: "Example-based spatial guidance for training-free concept erasure in diffusion models"
@@ -194,6 +196,7 @@ publication:
     authors: "Younghwan Kil, **Giung Nam**, Joonhyeong Park, Jinwoo Shin, Juho Lee"
     venue: "NeurIPS"
     year: 2026
+    url: "https://openreview.net/forum?id=kCWbL63oQy"
     note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
 
   - title: "OCNR: stabilizing self-play by mitigating iteration-collapse with one-class novelty rewards"
