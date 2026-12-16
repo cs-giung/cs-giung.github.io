@@ -1,7 +1,7 @@
 # Document metadata is separate from the public About profile.
 # Update this date when CV content changes, not on every build.
 document:
-  updated: "2026-11-18"
+  updated: "2026-12-16"
   affiliation: "Information & Electronics Research Institute"
 
 personal:
@@ -147,6 +147,15 @@ position:
       - "Developed AI-based software for eye tracking."
 
 publication:
+
+  - title: "AlphaCast: a diffusion-based probabilistic weather forecasting system"
+    kind: "preprint"
+    authors: "Gyeonghoon Ko, Yegon Kim, Jeongjun Lee, **Giung Nam**, Sunyoung Kim, Jeong Hoon Cho, Hyesook Lee, Juho Lee"
+    venue: "arXiv"
+    status: "preprint"
+    year: 2026
+    url: "https://arxiv.org/abs/2612.23267"
+    note: "arXiv:2612.23267, Dec 2026."
 
   - title: "Rationale distribution distillation via flow matching for distributional continuous latent reasoning"
     kind: "preprint"
