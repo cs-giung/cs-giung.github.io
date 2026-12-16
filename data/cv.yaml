@@ -190,7 +190,7 @@ publication:
     venue: "NeurIPS"
     year: 2026
     url: "https://openreview.net/forum?id=QLGlAPvyfZ"
-    note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
+    note: "Conference on Neural Information Processing Systems, Dec 2026."
 
   - title: "SAVE: sparsity-aware influence estimation for vocabulary-expanded LLMs"
     kind: "conference"
@@ -198,7 +198,7 @@ publication:
     venue: "NeurIPS"
     year: 2026
     url: "https://openreview.net/forum?id=TKPDoEpPd9"
-    note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
+    note: "Conference on Neural Information Processing Systems, Dec 2026."
 
   - title: "Example-based spatial guidance for training-free concept erasure in diffusion models"
     kind: "conference"
@@ -206,7 +206,7 @@ publication:
     venue: "NeurIPS"
     year: 2026
     url: "https://openreview.net/forum?id=kCWbL63oQy"
-    note: "Conference on Neural Information Processing Systems, Dec 2026 (To appear)."
+    note: "Conference on Neural Information Processing Systems, Dec 2026."
 
   - title: "OCNR: stabilizing self-play by mitigating iteration-collapse with one-class novelty rewards"
     kind: "conference"
