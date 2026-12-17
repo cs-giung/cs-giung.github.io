@@ -46,7 +46,7 @@ test('publication policy rejects local records, diagnostics, drafts, and unrevie
 test('Node version files are public configuration and stay in sync', () => {
   const nodeVersion = fs.readFileSync(new URL('../../.node-version', import.meta.url), 'utf8')
   const nvmVersion = fs.readFileSync(new URL('../../.nvmrc', import.meta.url), 'utf8')
-  assert.equal(nodeVersion.trim(), '24')
+  assert.match(nodeVersion.trim(), /^24\.\d+\.\d+$/)
   assert.equal(nvmVersion.trim(), nodeVersion.trim())
   assert.deepEqual(inspect('.node-version', nodeVersion), [])
   assert.deepEqual(inspect('.nvmrc', nvmVersion), [])
