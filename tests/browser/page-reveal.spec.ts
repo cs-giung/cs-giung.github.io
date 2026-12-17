@@ -89,7 +89,7 @@ test('focus, reduced motion, and printing cancel active reveals', async ({ page 
 
 test('keyboard focus stops image motion and can reach its caption link', async ({ page }) => {
   await recordReveals(page, true)
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
+  await page.goto('/drawer/', { waitUntil: 'domcontentloaded' })
   const item = page.locator('.drawer-item').first()
   const tile = page.locator('.drawer-gallery > li').first()
   await expect(tile).toHaveAttribute('data-test-reveal-count', '1')

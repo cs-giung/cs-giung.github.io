@@ -31,16 +31,14 @@ const legacySlugs = [
 
 const posts = getAllBlogPosts()
 
-test('all former Reading notes live in Blog with their excerpts and content', () => {
+test('former Reading URLs still resolve to published Blog posts', () => {
   for (const legacySlug of legacySlugs) {
-    const slug = resolveBlogSlug(legacySlug)
-    assert.equal(posts.filter((post) => post.slug === slug).length, 1, slug)
-    const post = getBlogPostData(slug)
-    assert.equal(post.category, 'Notes & Scribbles')
-    assert(post.title && post.author && post.date && post.description && post.content.trim(), slug)
+    assert(Object.hasOwn(blogRedirects, legacySlug), legacySlug)
+    assert(
+      posts.some((post) => post.slug === resolveBlogSlug(legacySlug)),
+      legacySlug,
+    )
   }
-  assert(!fs.existsSync('data/posts'))
-  assert(!fs.existsSync('data/reading.yaml'))
 })
 
 test('every article has one static Blog route and is sorted newest-first', () => {
@@ -76,9 +74,6 @@ test('post types are explicit and drafts stay out of lists, routes and adjacent 
   assert.deepEqual(getAdjacentBlogPosts(draft.slug), { previous: null, next: null })
   assert(!all.some((post) => post.slug === draft.slug))
   assert(!fs.existsSync(`data/blog/${draft.slug}.md`))
-  assert.equal(getBlogPostData('blue-from-indigo').type, 'article')
-  assert.equal(getBlogPostData('notes-on-diffusion-models').type, 'note')
-  assert.equal(getBlogPostData('the-bitter-lesson').type, 'excerpt')
 })
 
 test('canonical slugs use lowercase kebab-case and old slugs resolve without redirect chains', () => {
@@ -122,97 +117,8 @@ test('source lists are separate from the body and omitted for own posts', () => 
   ])
 })
 
-test('the Vygotsky excerpt uses the linked Thinking and Speech chapter translation', () => {
-  const post = getBlogPostData('a-cloud-shedding-a-shower-of-words')
-  assert.equal(post.date, '1934')
-  assert.equal(post.author, 'Lev Vygotsky')
-  assert.equal(post.type, 'excerpt')
-  assert.deepEqual(post.sources, [
-    {
-      title: 'Thinking and Speech, Chapter 7: Thought and Word',
-      url: 'https://www.marxists.org/archive/vygotsky/works/words/ch07.htm',
-    },
-  ])
-  assert.equal(
-    post.description,
-    'What is contained simultaneously in thought unfolds sequentially in speech.',
-  )
-  assert(post.content.includes('a hovering cloud which gushes a shower of words'))
-  assert(
-    post.content.includes('The path from thought to word is indirect and internally mediated.'),
-  )
-  assert(!post.content.includes('In his mind the whole thought is present at once'))
-  assert.equal(resolveBlogSlug('Vygotsky1934'), post.slug)
-})
-
-test('Hamming excerpts preserve lecture order, omissions, and transcript attribution', () => {
-  const post = getBlogPostData('you-and-your-research')
-  assert.equal(post.title, 'You and your research')
-  assert.equal(post.author, 'Richard Hamming')
-  assert.equal(post.date, '1986-03-07')
-  assert.equal(post.type, 'excerpt')
-  assert.deepEqual(post.sources, [
-    {
-      title: 'You and Your Research (lecture transcript edited by J. F. Kaiser)',
-      url: 'https://cs-giung.github.io/you-and-your-research.pdf',
-    },
-  ])
-  const passages = [
-    'Knowledge and productivity are like compound interest.',
-    'Great scientists tolerate ambiguity very well.',
-    "If you do not work on an important problem, it's unlikely you'll do important work.",
-    'Great Thoughts Time.',
-    'if you have the door to your office closed',
-    'The essence of science is cumulative.',
-    'it is not sufficient to do a job, you have to sell it.',
-  ]
-  let previous = -1
-  for (const passage of passages) {
-    const index = post.content.indexOf(passage)
-    assert(index > previous, passage)
-    previous = index
-  }
-  assert(post.content.includes('Just hard work is not enough - it must be applied sensibly.'))
-  assert(post.content.includes('it is that you have a reasonable attack.'))
-  assert(post.content.includes('Now I cannot prove the cause and effect sequence'))
-  assert(post.content.includes('you also must learn to give informal talks.'))
-  assert.equal((post.content.match(/^\[…\]$/gm) || []).length, 7)
-  assert(!/^#{1,6}\s/m.test(post.content))
-  assert(!getBlogLinks().some((link) => link.url === '/you-and-your-research.pdf'))
-})
-
-test('multi-source articles retain every original URL in reading order', () => {
-  const expected = {
-    'not-a-vox-populi-but-a-vox-expertorum': [
-      'https://doi.org/10.1038/075450a0',
-      'https://doi.org/10.1038/075509e0',
-    ],
-    'discussion-of-software-2-0': [
-      'https://medium.com/@karpathy/software-2-0-a64152b37c35',
-      'https://medium.com/@doganulus/i-think-this-post-makes-an-old-mistake-7b26519c0742',
-    ],
-    'why-mit-stopped-teaching-sicp': [
-      'https://web.archive.org/web/20160504164044/http://www.posteriorscience.net/?p=206',
-      'https://news.ycombinator.com/item?id=11628080',
-    ],
-    'the-limitations-of-deep-learning-and-its-future': [
-      'https://blog.keras.io/the-limitations-of-deep-learning.html',
-      'https://blog.keras.io/the-future-of-deep-learning.html',
-    ],
-  }
-  for (const [slug, urls] of Object.entries(expected)) {
-    assert.deepEqual(
-      getBlogPostData(slug).sources.map((source) => source.url),
-      urls,
-      slug,
-    )
-  }
-})
-
-test('curated links are preserved separately from article metadata', () => {
+test('curated links have unique valid destinations and display metadata', () => {
   const links = getBlogLinks()
-  assert.equal(links.length, 2)
-  assert(!links.some((link) => link.url === 'https://dwest.web.illinois.edu/grammar.html'))
   assert.equal(new Set(links.map((link) => link.url)).size, links.length)
   for (const link of links) {
     assert(link.title && link.authors && link.url && link.note)

@@ -34,7 +34,7 @@ export function PostListItem({ title, authors, date, href, description }: PostLi
               {linkText}
             </a>
           ) : (
-            <Link href={href} className={className}>
+            <Link href={href} prefetch={false} className={className}>
               {linkText}
             </Link>
           )}

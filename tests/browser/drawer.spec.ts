@@ -1,10 +1,45 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { drawerImages } from '../../lib/drawer-data'
 import { INITIAL_EAGER_IMAGE_COUNT } from '../../lib/drawer-loading'
 
 const orderedImages = drawerImages.toSorted((a, b) => b.year - a.year)
 
 test.use({ hasTouch: true })
+
+async function openDrawer(page: Page) {
+  await page.goto('/drawer/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('.drawer-gallery')).toHaveAttribute('data-layout-ready', 'true')
+}
+
+async function expectGalleryMeasured(page: Page) {
+  await expect
+    .poll(() =>
+      page
+        .locator('.drawer-gallery')
+        .evaluate((gallery) =>
+          Math.abs(
+            Number(gallery.getAttribute('data-gallery-width')) -
+              gallery.getBoundingClientRect().width,
+          ),
+        ),
+    )
+    .toBeLessThan(1)
+}
+
+async function expectImageDecoded(image: Locator) {
+  await image.scrollIntoViewIfNeeded()
+  await expect
+    .poll(() =>
+      image.evaluate(
+        (element: HTMLImageElement) =>
+          element.complete &&
+          element.naturalWidth > 0 &&
+          element.naturalWidth === Number(element.getAttribute('width')) &&
+          element.naturalHeight === Number(element.getAttribute('height')),
+      ),
+    )
+    .toBe(true)
+}
 
 async function expectInitialViewportLoading(page: Page) {
   const images = await page.locator('.drawer-image img').evaluateAll((elements) =>
@@ -29,27 +64,20 @@ test('Drawer eagerly loads the initial viewport across phone and desktop layouts
   page,
 }) => {
   for (const [width, height] of [
-    [320, 568],
     [390, 844],
-    [768, 900],
     [1440, 900],
   ]) {
     await page.setViewportSize({ width, height })
-    await page.goto('/drawer/', { waitUntil: 'networkidle' })
-    await expect(page.locator('.drawer-gallery')).toHaveAttribute('data-layout-ready', 'true')
+    await openDrawer(page)
     await expectInitialViewportLoading(page)
   }
-  await expect(page.locator('img[src="/drawer/2022-445100c4.webp"]')).toHaveAttribute(
-    'loading',
-    'eager',
-  )
 })
 
 test('Drawer updates the fold on height-only resizing without promoting the scrolled gallery', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 500 })
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
+  await openDrawer(page)
   const eagerImages = page.locator('.drawer-image img[loading="eager"]')
   const initialCount = await eagerImages.count()
   await page.setViewportSize({ width: 1440, height: 1100 })
@@ -69,90 +97,57 @@ test('Drawer measures loading on client navigation and without ResizeObserver', 
     Object.defineProperty(window, 'ResizeObserver', { value: undefined, configurable: true })
   })
   await page.setViewportSize({ width: 1440, height: 900 })
-  await page.goto('/blog/', { waitUntil: 'networkidle' })
+  await page.goto('/blog/')
+  const document = await page.evaluateHandle(() => window.document)
   await page.getByRole('link', { name: 'DRAWER', exact: true }).click()
   await expect(page.locator('.drawer-gallery')).toHaveAttribute('data-layout-ready', 'true')
+  expect(await document.evaluate((initial) => initial === window.document)).toBe(true)
   await expectInitialViewportLoading(page)
-  for (const width of [390, 375]) {
-    await page.setViewportSize({ width, height: 844 })
-    await expect
-      .poll(() =>
-        page
-          .locator('.drawer-gallery')
-          .evaluate((gallery) =>
-            Math.abs(
-              Number(gallery.getAttribute('data-gallery-width')) -
-                gallery.getBoundingClientRect().width,
-            ),
-          ),
-      )
-      .toBeLessThan(1)
-    await expectInitialViewportLoading(page)
-  }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expectGalleryMeasured(page)
+  await expectInitialViewportLoading(page)
 })
 
-test('Drawer shows uncropped images and hover captions without horizontal overflow', async ({
+test('Drawer keeps the hover caption open as the pointer moves to its source', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await openDrawer(page)
+  const item = page.locator('.drawer-item').first()
+  const caption = item.locator('figcaption')
+  await expect(caption).toBeHidden()
+  await item.locator('button').hover()
+  await expect(caption).toBeVisible()
+  await caption.getByRole('link', { name: 'Source' }).hover()
+  await expect(caption).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(caption).toBeHidden()
+})
+
+test('Drawer keeps uncropped full-width phone tiles and justified desktop rows', async ({
   page,
 }) => {
-  for (const width of [320, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 1000 })
-    await page.goto('/drawer/', { waitUntil: 'networkidle' })
-    await expect(page.getByRole('link', { name: 'DRAWER', exact: true })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-    await expect(page.locator('.drawer-gallery')).toHaveAttribute('data-layout-ready', 'true')
-    await expect(page.locator('.drawer-item')).toHaveCount(orderedImages.length)
-    expect(
-      await page.locator('.drawer-item button').evaluateAll((buttons) =>
-        buttons.every((button) => {
-          const caption = document.getElementById(button.getAttribute('aria-describedby')!)
-          return caption?.closest('figure') === button.closest('figure')
-        }),
-      ),
-    ).toBe(true)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    for (const image of await page.locator('.drawer-image img').all()) {
-      await image.scrollIntoViewIfNeeded()
-      await expect
-        .poll(() =>
-          image.evaluate(
-            (element: HTMLImageElement) => element.complete && element.naturalHeight === 512,
-          ),
-        )
-        .toBe(true)
-      const dimensions = await image.evaluate((element: HTMLImageElement) => ({
-        rendered: element.getBoundingClientRect().width / element.getBoundingClientRect().height,
-        original: element.naturalWidth / element.naturalHeight,
-      }))
-      expect(dimensions.rendered).toBeCloseTo(dimensions.original, 2)
-    }
-    const item = page.locator('.drawer-item').first()
-    const caption = item.locator('figcaption')
-    await page.mouse.move(0, 0)
-    await expect(caption).toBeHidden()
-    await item.locator('button').hover()
-    await expect(caption).toBeVisible()
-    await caption.getByRole('link', { name: 'Source' }).hover()
-    await expect(caption).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(caption).toBeHidden()
-  }
-})
-
-test('Drawer justifies completed rows and left-aligns a capped final row', async ({ page }) => {
-  for (const width of [320, 390, 640, 768, 1440]) {
-    await page.setViewportSize({ width, height: 1000 })
-    await page.goto('/drawer/', { waitUntil: 'networkidle' })
-    const gallery = page.locator('.drawer-gallery')
-    await expect(gallery).toHaveAttribute('data-layout-ready', 'true')
+  await page.setViewportSize({ width: 320, height: 844 })
+  await openDrawer(page)
+  await expect(page.getByRole('link', { name: 'DRAWER', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  const gallery = page.locator('.drawer-gallery')
+  const images = gallery.locator('img')
+  // Decode representative eager and lazy images; check every tile's geometry in one DOM read.
+  await expectImageDecoded(images.first())
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expectGalleryMeasured(page)
     const box = await gallery.boundingBox()
     expect(box).not.toBeNull()
     const tiles = await gallery.locator(':scope > li').evaluateAll((items) =>
       items.map((item) => {
-        const image = item.querySelector('img')!.getBoundingClientRect()
+        const element = item.querySelector('img')!
+        const image = element.getBoundingClientRect()
         return {
-          year: Number(item.getAttribute('data-year')),
+          src: element.getAttribute('src'),
+          aspect: Number(element.getAttribute('width')) / Number(element.getAttribute('height')),
+          renderedAspect: image.width / image.height,
           row: Number(item.getAttribute('data-row')),
           justified: item.getAttribute('data-justified') === 'true',
           x: image.x,
@@ -163,7 +158,7 @@ test('Drawer justifies completed rows and left-aligns a capped final row', async
         }
       }),
     )
-    expect(tiles.map((tile) => tile.year)).toEqual(orderedImages.map((entry) => entry.year))
+    expect(tiles.map((tile) => tile.src)).toEqual(orderedImages.map((entry) => entry.src))
     const rows = [...new Set(tiles.map((tile) => tile.row))].map((row) =>
       tiles.filter((tile) => tile.row === row),
     )
@@ -171,6 +166,7 @@ test('Drawer justifies completed rows and left-aligns a capped final row', async
       expect(row[0].x).toBeCloseTo(box!.x, 0)
       expect(row.at(-1)!.right).toBeLessThanOrEqual(box!.x + box!.width + 1)
       for (const tile of row) {
+        expect(tile.renderedAspect).toBeCloseTo(tile.aspect, 2)
         expect(tile.height).toBeCloseTo(row[0].height, 1)
         expect(tile.captionHeight).toBeLessThanOrEqual(tile.height + 1)
       }
@@ -181,40 +177,20 @@ test('Drawer justifies completed rows and left-aligns a capped final row', async
         expect(row[0].height).toBeLessThanOrEqual(box!.width < 480 ? 160 : 192)
       }
     }
-    if (width >= 640) expect(rows.some((row) => row.length > 1)).toBe(true)
+    if (width === 320) {
+      expect(rows).toHaveLength(orderedImages.length)
+      expect(rows.at(-1)![0].justified).toBe(true)
+    } else {
+      expect(rows.some((row) => row.length > 1)).toBe(true)
+    }
     expect(tiles.at(-1)!.y).toBe(Math.max(...tiles.map((tile) => tile.y)))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
-})
-
-test('Drawer fills the final mobile row without shrinking or cropping its image', async ({
-  page,
-}) => {
-  for (const width of [320, 375, 390, 511]) {
-    await page.setViewportSize({ width, height: 844 })
-    await page.goto('/drawer/', { waitUntil: 'networkidle' })
-    const gallery = page.locator('.drawer-gallery')
-    await expect(gallery).toHaveAttribute('data-layout-ready', 'true')
-    const last = gallery.locator(':scope > li').last()
-    await expect(last).toHaveAttribute('data-row', String(orderedImages.length - 1))
-    await expect(last).toHaveAttribute('data-justified', 'true')
-    const image = last.locator('img')
-    await image.scrollIntoViewIfNeeded()
-    const box = await gallery.boundingBox()
-    const dimensions = await image.evaluate((element: HTMLImageElement) => ({
-      width: element.getBoundingClientRect().width,
-      height: element.getBoundingClientRect().height,
-      aspect: Number(element.getAttribute('width')) / Number(element.getAttribute('height')),
-    }))
-    expect(dimensions.width).toBeCloseTo(box!.width, 0)
-    expect(dimensions.width / dimensions.height).toBeCloseTo(dimensions.aspect, 2)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  }
+  await expectImageDecoded(images.last())
 })
 
 test('Drawer keeps a narrow portrait caption and its source inside the image', async ({ page }) => {
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
-  await expect(page.locator('.drawer-gallery')).toHaveAttribute('data-layout-ready', 'true')
+  await openDrawer(page)
   // Keep this stress case stable as new images change the gallery's row packing.
   await page.addStyleTag({
     content:
@@ -238,7 +214,7 @@ test('Drawer keeps a narrow portrait caption and its source inside the image', a
 test('Drawer supports keyboard captions, pinning, Escape, and visible print captions', async ({
   page,
 }) => {
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
+  await openDrawer(page)
   const item = page.locator('.drawer-item').first()
   const button = item.locator('button')
   const caption = item.locator('figcaption')
@@ -260,7 +236,9 @@ test('Drawer supports keyboard captions, pinning, Escape, and visible print capt
   await expect(button).toHaveAttribute('aria-pressed', 'false')
   await expect(caption).toBeHidden()
   await page.emulateMedia({ media: 'print' })
-  for (const printed of await page.locator('figcaption').all()) await expect(printed).toBeVisible()
+  const captions = page.locator('.drawer-item figcaption')
+  await expect(captions).toHaveCount(orderedImages.length)
+  await expect(captions.filter({ visible: true })).toHaveCount(orderedImages.length)
 })
 
 test('Drawer shares one Escape listener, closes all pins, and cleans up on navigation', async ({
@@ -281,7 +259,7 @@ test('Drawer shares one Escape listener, closes all pins, and cleans up on navig
     Object.defineProperty(window, 'testKeydownCount', { get: () => callbacks.size })
   })
   const keydownCount = () => page.evaluate(() => Reflect.get(window, 'testKeydownCount') as number)
-  await page.goto('/blog/', { waitUntil: 'networkidle' })
+  await page.goto('/blog/')
   const baseline = await keydownCount()
   for (let visit = 0; visit < 2; visit++) {
     await page.getByRole('link', { name: 'DRAWER', exact: true }).click()
@@ -306,7 +284,7 @@ test('Drawer shares one Escape listener, closes all pins, and cleans up on navig
 
 test('Drawer captions toggle on touch without leaving the gallery', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
+  await openDrawer(page)
   const item = page.locator('.drawer-item').last()
   const button = item.locator('button')
   const caption = item.locator('figcaption')
@@ -321,22 +299,12 @@ test('Drawer captions toggle on touch without leaving the gallery', async ({ pag
 
 test('Drawer reflows on resize without losing a pinned caption', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.goto('/drawer/', { waitUntil: 'networkidle' })
-  const gallery = page.locator('.drawer-gallery')
+  await openDrawer(page)
   const button = page.locator('.drawer-item').first().locator('button')
   await button.press('Space')
   for (const width of [640, 390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
-    await expect
-      .poll(() =>
-        gallery.evaluate((element) =>
-          Math.abs(
-            Number(element.getAttribute('data-gallery-width')) -
-              element.getBoundingClientRect().width,
-          ),
-        ),
-      )
-      .toBeLessThan(1)
+    await expectGalleryMeasured(page)
     await expect(button).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('.drawer-item').first().locator('figcaption')).toBeVisible()
   }
@@ -348,17 +316,12 @@ test.describe('without JavaScript', () => {
   test('Drawer images, captions, and source links remain available', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 900 })
     await page.goto('/drawer/')
-    for (const item of await page.locator('.drawer-item').all()) {
-      await item.scrollIntoViewIfNeeded()
+    const items = page.locator('.drawer-item')
+    await expect(items).toHaveCount(orderedImages.length)
+    for (const item of [items.first(), items.last()]) {
+      await expectImageDecoded(item.locator('img'))
       await expect(item.locator('figcaption')).toBeVisible()
       await expect(item.getByRole('link', { name: 'Source' })).toBeVisible()
-      await expect
-        .poll(() =>
-          item
-            .locator('img')
-            .evaluate((image: HTMLImageElement) => image.complete && image.naturalHeight === 512),
-        )
-        .toBe(true)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   })

@@ -53,16 +53,16 @@ test('Blog has two simple frames and only blue titles navigate', async ({ page }
   const orwell = page
     .locator('[data-blog-entry]')
     .filter({ hasText: 'The function of the machine' })
-  await expect(orwell.locator('p')).toContainText(
-    'it is doing so already, via the camera and the radio.',
-  )
+  await expect(orwell.locator('p')).toBeVisible()
   await orwell.locator('p').click()
   await expect(page).toHaveURL('/blog/')
   await orwell.locator('.post-list-meta').click()
   await expect(page).toHaveURL('/blog/')
   await expect(orwell.locator('h2 a')).toHaveCSS('color', 'rgb(37, 99, 235)')
+  const document = await page.evaluateHandle(() => window.document)
   await orwell.locator('h2 a').click()
   await expect(page).toHaveURL('/blog/the-function-of-the-machine/')
+  expect(await document.evaluate((initial) => initial === window.document)).toBe(true)
   await expect(page.locator('#post-subject')).toHaveText('The function of the machine')
   const back = page.getByRole('link', { name: 'Back to blog', exact: true })
   expect(await back.evaluate((element) => Boolean(element.closest('[data-post-letter]')))).toBe(

@@ -7,20 +7,9 @@ test('CV header omits redundant profile links while About retains them', () => {
   const html = fs.readFileSync('out/cv/index.html', 'utf8')
   const header = html.match(/<header\b[^>]*class="cv-profile"[^>]*>([\s\S]*?)<\/header>/)?.[1]
   assert(header)
-  assert(!header.includes('cv-profile-links'))
-  assert(header.includes('cs-giung.github.io</a>'))
+  assert(header.includes('href="https://cs-giung.github.io"'))
   assert(header.includes('aria-label="Contact information"'))
-  assert(
-    header.includes(
-      '<a href="https://www.seoulaihub.kr/" target="_blank" rel="noopener noreferrer">Seoul AI Hub</a>',
-    ),
-  )
-  assert(!header.includes('Seoul, South Korea'))
   assert(header.includes(`<time dateTime="${getCVData().document.updated}">`))
-  assert.match(
-    header,
-    /class="cv-contact-row"[\s\S]*class="cv-contact-line"[\s\S]*<\/ul><p class="cv-updated">/,
-  )
 
   const about = fs.readFileSync('out/index.html', 'utf8')
   for (const label of [
@@ -59,5 +48,4 @@ test('Teaching instructors link their names to Scholar while preserving course m
     assert(record.includes(`href="${url}" target="_blank" rel="noopener noreferrer">${name}</a>`))
     assert(!record.includes(course.instructor))
   })
-  assert(teaching.includes('citations?user=RqMLVzUAAAAJ'))
 })

@@ -13,7 +13,8 @@ npm run dev
 ```
 
 Open <http://localhost:3000>. Development and production builds use separate
-`.next-dev/` and `.next/` caches. For remote development, list trusted hostnames in
+`.next-dev/` and `.next/` caches. Next.js ships its version-matched App Router docs under
+`node_modules/next/dist/docs/app/`. For remote development, list trusted hostnames in
 `NEXT_DEV_ALLOWED_ORIGINS` in an ignored `.env.development.local` file. Do not use
 blanket origin wildcards.
 
@@ -29,10 +30,10 @@ are deferred until the lint stack supports them: `eslint-plugin-react` currently
 requires ESLint 9 or earlier, and `typescript-eslint` requires TypeScript below
 6.1. Do not bypass these peer requirements with `--force` or `--legacy-peer-deps`.
 
-Check both `npm audit` and `npm audit --omit=dev`. The current development-only
-`picomatch` ReDoS advisory (GHSA-fc5q-39xc-vjpf) has no patched release available;
-revisit it when updating the lint stack. Do not use `npm audit fix --force` to
-downgrade Next.js's lint configuration to an incompatible major version.
+Check both `npm audit` and `npm audit --omit=dev`. Use compatible lockfile
+updates for transitive advisories (for example, `npm audit fix --package-lock-only`),
+then rerun both audits after `npm ci`. Do not use `npm audit fix --force` to bypass
+peer requirements or change direct dependency ranges.
 
 ## Content
 

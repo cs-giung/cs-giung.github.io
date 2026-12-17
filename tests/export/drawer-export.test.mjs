@@ -7,53 +7,38 @@ import { INITIAL_EAGER_IMAGE_COUNT } from '../../lib/drawer-loading.ts'
 
 const read = (file) => fs.readFileSync(path.join('out', file), 'utf8')
 const images = drawerImages.toSorted((a, b) => b.year - a.year)
+const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1]
 
-test('Drawer exports ordered local images with unique captions and safe source links', () => {
+test('Drawer exports ordered local images with accessible, attributed source links', () => {
   const html = read('drawer/index.html')
-  assert.match(html, /<title>Drawer \| Giung Nam<\/title>/)
-  assert.match(html, /<h1 class="sr-only">Drawer<\/h1>/)
-  assert.equal((html.match(/<figure\b/g) ?? []).length, images.length)
-  const captionIds = [...html.matchAll(/<figcaption\b[^>]*id="([^"]+)"/g)].map((match) => match[1])
-  assert.equal(captionIds.length, images.length)
-  assert.equal(new Set(captionIds).size, images.length)
-  assert.deepEqual(
-    [...html.matchAll(/<li\b[^>]*data-year="(\d{4})"/g)].map((match) => Number(match[1])),
-    images.map((entry) => entry.year),
-  )
-  const links = new Map(
-    [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)].map(([tag, href]) => [href, tag]),
-  )
-  let previous = -1
-  for (const entry of images) {
-    const position = html.indexOf(`src="${entry.src}"`)
-    assert(position > previous)
-    previous = position
-    const image = html.match(new RegExp(`<img[^>]*src="${entry.src}"[^>]*>`))?.[0]
-    assert(image)
-    assert(image.includes(`width="${entry.width}"`))
-    assert(image.includes(`height="${entry.height}"`))
-    assert(image.includes('alt="'))
-    const captionId = `drawer-caption-${path.basename(entry.src, '.webp')}`
-    assert(html.includes(`aria-describedby="${captionId}"`))
-    const caption = html.match(
-      new RegExp(`<figcaption\\b[^>]*id="${captionId}"[^>]*>([\\s\\S]*?)<\\/figcaption>`),
-    )?.[1]
-    assert(caption)
+  const figures = [...html.matchAll(/<figure\b[^>]*>([\s\S]*?)<\/figure>/g)]
+  assert.equal(figures.length, images.length)
+  const captionIds = new Set()
+  for (const [index, entry] of images.entries()) {
+    const [, figure] = figures[index]
+    const image = figure.match(/<img\b[^>]*>/)?.[0] ?? ''
+    const caption = figure.match(/<figcaption\b[^>]*>[\s\S]*?<\/figcaption>/)?.[0] ?? ''
+    const source = caption.match(/<a\b[^>]*>/)?.[0] ?? ''
+    const id = attribute(caption, 'id')
+    assert(id && !captionIds.has(id), entry.src)
+    captionIds.add(id)
+    assert.equal(attribute(figure, 'aria-describedby'), id, entry.src)
+    assert.equal(attribute(image, 'src'), entry.src)
+    assert.equal(attribute(image, 'width'), String(entry.width), entry.src)
+    assert.equal(attribute(image, 'height'), String(entry.height), entry.src)
+    assert(attribute(image, 'alt')?.trim(), entry.src)
     assert.equal(
-      caption
-        .replace(/<[^>]*>/g, '')
-        .replace(/\s+/g, ' ')
-        .trim(),
-      `${entry.yearLabel ?? entry.year} · Source`,
+      attribute(image, 'loading'),
+      index < INITIAL_EAGER_IMAGE_COUNT ? 'eager' : 'lazy',
+      entry.src,
     )
-    const sourceLink = links.get(entry.source.replaceAll('&', '&amp;'))
-    assert(sourceLink)
-    assert(sourceLink.includes('target="_blank"'))
-    assert(sourceLink.includes('rel="noopener noreferrer"'))
-    const file = entry.src.slice(1)
-    assert.deepEqual(
-      fs.readFileSync(path.join('out', file)),
-      fs.readFileSync(path.join('public', file)),
+    assert.equal(attribute(source, 'href'), entry.source.replaceAll('&', '&amp;'), entry.src)
+    assert.match(attribute(source, 'aria-label') ?? '', /^Source: .+ \(opens in a new tab\)$/)
+    assert.equal(attribute(source, 'target'), '_blank', entry.src)
+    assert.equal(attribute(source, 'rel'), 'noopener noreferrer', entry.src)
+    assert(
+      fs.readFileSync(`out${entry.src}`).equals(fs.readFileSync(`public${entry.src}`)),
+      entry.src,
     )
   }
   assert.deepEqual(
@@ -67,16 +52,6 @@ test('Drawer exports ordered local images with unique captions and safe source l
   assert(!html.includes('<iframe'))
   assert(!html.includes('img.youtube.com'))
   assert(read('sitemap.xml').includes('<loc>https://cs-giung.github.io/drawer/</loc>'))
-})
-
-test('Drawer static HTML eagerly starts a leading group and leaves the rest lazy', () => {
-  const html = read('drawer/index.html')
-  for (const [index, entry] of images.entries()) {
-    const image = html.match(new RegExp(`<img[^>]*src="${entry.src}"[^>]*>`))?.[0]
-    assert(image)
-    const loading = index < INITIAL_EAGER_IMAGE_COUNT ? 'eager' : 'lazy'
-    assert(image.includes(`loading="${loading}"`), entry.src)
-  }
 })
 
 test('main navigation keeps About, Blog, CV, and Drawer in that order', () => {
