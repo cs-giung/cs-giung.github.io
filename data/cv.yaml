@@ -1,7 +1,7 @@
 # Document metadata is separate from the public About profile.
 # Update this date when CV content changes, not on every build.
 document:
-  updated: "2026-12-16"
+  updated: "2026-12-17"
   affiliation: "Information & Electronics Research Institute"
 
 personal:
@@ -175,14 +175,20 @@ publication:
     url: "https://arxiv.org/abs/2610.02858"
     note: "arXiv:2610.02858, Oct 2026."
 
+  - title: "Personalized query enhancement via reward-guided feedback descent"
+    kind: "conference"
+    authors: "Deukhwan Cho, Seungyoo Lee, **Giung Nam**, Hwang Woosung, Aelim Ahn, Wonjun Jang, Daeryong Kim, Min Seok Kim, Juho Lee"
+    venue: "ICLR"
+    year: 2027
+    note: "International Conference on Learning Representations, Apr 2027 (To appear)."
+
   - title: "Proper scoring rule-based diffusion for probabilistic weather forecasting"
-    kind: "preprint"
+    kind: "conference"
     authors: "Joonhyeong Park, **Giung Nam**, Hyungi Lee, Kyunghyun Cho, Byoungwoo Park†, Juho Lee†"
-    venue: "arXiv"
-    status: "preprint"
-    year: 2026
+    venue: "ICLR"
+    year: 2027
     url: "https://arxiv.org/abs/2609.38632"
-    note: "arXiv:2609.38632, Sep 2026."
+    note: "International Conference on Learning Representations, Apr 2027 (To appear)."
 
   - title: "SKIM: pruning large language model agents via selective knowledge informed masking"
     kind: "conference"
