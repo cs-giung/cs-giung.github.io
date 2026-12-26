@@ -34,8 +34,8 @@
   },
   "dependencies": {
     "clsx": "^2.1.1",
-    "katex": "^0.19.1",
-    "lucide-react": "^1.94.0",
+    "katex": "^0.19.2",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -48,7 +48,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/hast": "^3.0.5",
     "@types/node": "^24.19.5",

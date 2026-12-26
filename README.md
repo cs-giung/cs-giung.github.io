@@ -25,6 +25,10 @@ Keep `next` and `eslint-config-next` on matching releases and commit
 `npm ci`, run the full verification and browser suite below, and smoke-test
 `npm run dev` separately from the production export.
 
+Run `npm outdated` after `npm ci` so the report compares the installed versions
+from the lockfile with the registry. After updating `@playwright/test`, run
+`npx playwright install chromium webkit` to install the matching browser revisions.
+
 Keep `@types/node` on the Node.js 24 runtime line. ESLint 10 and TypeScript 7
 are deferred until the lint stack supports them: `eslint-plugin-react` currently
 requires ESLint 9 or earlier, and `typescript-eslint` requires TypeScript below
