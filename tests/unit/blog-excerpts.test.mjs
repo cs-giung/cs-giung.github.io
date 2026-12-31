@@ -16,6 +16,12 @@ const excerptAttributions = [
     'https://en.wikisource.org/wiki/Monadology_%28Leibniz%2C_tr._Latta%29',
   ],
   [
+    'the-book-of-the-machines',
+    'Samuel Butler',
+    'Erewhon, Chapters XXIII–XXV: The Book of the Machines',
+    'https://www.gutenberg.org/files/1906/1906-h/1906-h.htm#chap23',
+  ],
+  [
     'the-threats-to-computing-science',
     'Edsger W. Dijkstra',
     'EWD898: The threats to computing science (transcribed by Michael Lugo)',
